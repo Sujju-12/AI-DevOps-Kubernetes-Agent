@@ -13,7 +13,7 @@ async def diagnose(evidence: dict) -> dict:
             {'role': 'system', 'content': SYSTEM_PROMPT},
             {
                 'role': 'user',
-                'content': 'Analyze this Kubernetes evidence and return the requested JSON diagnosis:\\n'
+                'content': 'Analyze this Kubernetes evidence and return the requested JSON diagnosis: '
                 + json.dumps(evidence),
             },
         ],
