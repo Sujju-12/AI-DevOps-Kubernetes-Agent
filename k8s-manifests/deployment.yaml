@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: nginx-demo
-  namespace: agent-demo
+  namespace: ai-kubernetes-agent
 spec:
   replicas: 2
   selector:
