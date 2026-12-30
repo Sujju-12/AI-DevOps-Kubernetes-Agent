@@ -33,17 +33,17 @@ Swagger UI: http://localhost:8001/docs
 - `GET /health`
 - `GET /clusters`
 - `POST /clusters/validate?context_name=...`
-- `GET /clusters/pods?context_name=...` (optionally `&namespace=agent-demo`)
-- `POST /investigate` with `{"context_name":"your-context","namespace":"agent-demo"}`
+- `GET /clusters/pods?context_name=...` (optionally `&namespace=ai-kubernetes-agent`)
+- `POST /investigate` with `{"context_name":"your-context","namespace":"ai-kubernetes-agent"}`
 
 ## Demo workload
 
 ```bash
 kubectl apply -f k8s-manifests/
-kubectl -n agent-demo get deploy,pods,svc
+kubectl -n ai-kubernetes-agent get deploy,pods,svc
 ```
 
-The manifests create an isolated namespace, a two-replica Nginx Deployment and an internal ClusterIP Service.
+The namespace manifest targets the existing ai-kubernetes-agent namespace. The other manifests create a two-replica Nginx Deployment and an internal ClusterIP Service there.
 
 ## Architecture
 
