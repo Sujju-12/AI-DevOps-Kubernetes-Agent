@@ -67,7 +67,6 @@ def _issues(status: dict) -> list[str]:
             for reason in (
                 state.get("waiting", {}).get("reason"),
                 state.get("terminated", {}).get("reason"),
-                previous.get("reason"),
             ):
                 if reason and reason != "Completed" and reason not in found:
                     found.append(reason)
