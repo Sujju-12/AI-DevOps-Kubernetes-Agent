@@ -1,8 +1,20 @@
-# AI DevOps Kubernetes Agent — Local MVP
+# AI Kubernetes Troubleshooting Agent — Local MVP
 
-This branch contains a small local MVP. The repo's default branch is unchanged.
+A focused local tool that investigates Kubernetes workloads with Python/FastAPI and uses Ollama for a diagnosis.
 
-## Setup
+The default `main` branch is unchanged. Use `development/mvp-local-ollama` for this MVP.
+
+## What it does
+
+1. Python reads pod status and container details from the selected Kubernetes context and namespace.
+2. Python collects Kubernetes Events and available current/previous container logs.
+3. A deterministic findings step links unhealthy pods with their matching events and logs.
+4. Ollama analyses this evidence and returns a structured diagnosis.
+5. The lightweight frontend displays the result.
+
+The agent is read-only. It does not restart, patch, delete, scale, or otherwise change Kubernetes resources.
+
+## Backend setup
 
 From the repository root:
 
@@ -10,54 +22,74 @@ From the repository root:
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r backend/requirements.txt
-cp .env.example .env
 ```
 
-Set `KUBECONFIG_PATH` in `.env` to the kubeconfig visible to the FastAPI process. Start Ollama and ensure the configured model exists:
+Configure `.env` with your local kubeconfig and Ollama model:
+
+```bash
+KUBECONFIG_PATH=/home/your-user/.kube/config
+OLLAMA_BASE_URL=http://localhost:11434
+OLLAMA_MODEL=qwen2.5:3b
+```
+
+Start Ollama and ensure the model is available:
 
 ```bash
 ollama serve
 ollama pull qwen2.5:3b
 ```
 
-Start the API from the repository root:
+Start FastAPI from the repository root:
 
 ```bash
-uvicorn backend.app.main:app --reload --host 0.0.0.0 --port 8001
+uvicorn backend.app.main:app --reload --host 0.0.0.0 --port 8002
 ```
 
-Swagger UI: http://localhost:8001/docs
+API docs: http://localhost:8002/docs
 
-## API
+## Frontend setup
 
-- `GET /health`
-- `GET /clusters`
-- `POST /clusters/validate?context_name=...`
-- `GET /clusters/pods?context_name=...` (optionally `&namespace=ai-kubernetes-agent`)
-- `POST /investigate` with `{"context_name":"your-context","namespace":"ai-kubernetes-agent"}`
+The frontend is a small React + Vite app. It deliberately avoids Next.js server rendering, component libraries, charts, polling, and background refresh.
 
-## Demo workload
+In another terminal:
 
 ```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:5173.
+
+Vite proxies `/api` requests to FastAPI at `http://127.0.0.1:8002`, so browser CORS configuration is not required. The browser sends one investigation request only after you click **Investigate**.
+
+Node.js requirement for the current Vite release: 20.19+ or 22.12+. Node.js 24 is supported. See the [official Vite setup guide](https://vite.dev/guide/).
+
+## Kubernetes demo
+
+The manifests target the existing `ai-kubernetes-agent` namespace:
+
+```bash
+kubectl config use-context kind-ai-kubernetes-agent-nginx
 kubectl apply -f k8s-manifests/
-kubectl -n ai-kubernetes-agent get deploy,pods,svc
+kubectl -n ai-kubernetes-agent get deployments,pods,services
 ```
 
-The namespace manifest targets the existing ai-kubernetes-agent namespace. The other manifests create a two-replica Nginx Deployment and an internal ClusterIP Service there.
+The demo creates a two-replica Nginx Deployment and a ClusterIP Service alongside existing resources in that namespace.
 
-## Investigation evidence
+## Investigation API
 
-The `POST /investigate` endpoint collects evidence in this order:
+`POST /investigate`:
 
-1. Pod inventory and status, including container images, waiting/termination reasons and messages, restart counts, node placement and pod conditions.
-2. Kubernetes Events in the requested namespace (or across namespaces when no namespace is supplied).
-3. Best-effort current and previous container logs, capped at the latest 100 lines per container. Containers that have not started cannot provide logs; the collector records that limitation instead of treating it as a collection failure.
-4. Deterministic rule-based findings that link each unhealthy pod to its matching events and available logs.
+```json
+{
+  "context_name": "kind-ai-kubernetes-agent-nginx",
+  "namespace": "ai-kubernetes-agent"
+}
+```
 
-Python sends the evidence and findings to local Ollama through HTTPX. Python validates the model's JSON diagnosis before returning it. If evidence does not establish an exact cause, the agent must report that uncertainty instead of guessing.
+The response includes raw collected pod, event, and log evidence, deterministic findings, and the validated Ollama diagnosis.
 
-The LLM does not receive kubeconfig credentials and does not execute commands. Suggested commands are read-only recommendations for a human to review. The investigation only reads cluster state; it does not modify workloads.
+## Development scope
 
-## Important
-
-This is a local development MVP, not an enterprise-ready service. It intentionally keeps command execution simple for the learning environment. Before enterprise deployment, add bounded command execution, auth, least-privilege RBAC, audit logging, redaction and resource limits. Supabase Auth and persistence come after the local Python → Kubernetes → Ollama loop works.
+This is a local learning MVP, not an enterprise-ready service. Before production use, add authentication, least-privilege Kubernetes RBAC, audit logging, secret/data redaction, bounded subprocess execution, and resource limits. Keep the initial scope focused on making evidence collection and diagnosis reliable.
