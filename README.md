@@ -45,11 +45,18 @@ kubectl -n ai-kubernetes-agent get deploy,pods,svc
 
 The namespace manifest targets the existing ai-kubernetes-agent namespace. The other manifests create a two-replica Nginx Deployment and an internal ClusterIP Service there.
 
-## Architecture
+## Investigation evidence
 
-Python/FastAPI gathers Kubernetes evidence with read-only `kubectl` commands. It sends that evidence to a local Ollama model through HTTPX. The model returns a JSON diagnosis; Python validates the response shape and FastAPI returns it to the caller.
+The `POST /investigate` endpoint collects evidence in this order:
 
-The LLM does not receive kubeconfig credentials and does not execute commands. Suggested commands are recommendations for a human to review.
+1. Pod inventory and status, including container images, waiting/termination reasons and messages, restart counts, node placement and pod conditions.
+2. Kubernetes Events in the requested namespace (or across namespaces when no namespace is supplied).
+3. Best-effort current and previous container logs, capped at the latest 100 lines per container. Containers that have not started cannot provide logs; the collector records that limitation instead of treating it as a collection failure.
+4. Deterministic rule-based findings that link each unhealthy pod to its matching events and available logs.
+
+Python sends the evidence and findings to local Ollama through HTTPX. Python validates the model's JSON diagnosis before returning it. If evidence does not establish an exact cause, the agent must report that uncertainty instead of guessing.
+
+The LLM does not receive kubeconfig credentials and does not execute commands. Suggested commands are read-only recommendations for a human to review. The investigation only reads cluster state; it does not modify workloads.
 
 ## Important
 
