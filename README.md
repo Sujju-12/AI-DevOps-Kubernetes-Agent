@@ -1,267 +1,56 @@
-# AI Kubernetes Troubleshooting Agent - High Level Design (HLD)
+# AI DevOps Kubernetes Agent — Local MVP
 
-## Goal
+This branch contains a small local MVP. The repo's default branch is unchanged.
 
-Build an AI-powered Kubernetes troubleshooting platform that can:
+## Setup
 
-- Investigate Kubernetes failures
-- Analyze logs, events, and cluster state
-- Identify root causes
-- Suggest fixes
-- Store investigation history
-- Be deployed publicly as a real application
+From the repository root:
 
----
-
-# High Level Architecture
-
-```text
-┌────────────────────────────────────────────────────────────┐
-│                    Kubernetes Cluster                     │
-│                                                            │
-│  Pods | Deployments | Services | Events | Logs            │
-│                                                            │
-│  This is where failures happen and evidence exists         │
-└────────────────────────────────────────────────────────────┘
-                              │
-                              │ kubectl / Kubernetes API
-                              ▼
-┌────────────────────────────────────────────────────────────┐
-│                  Investigation Layer                      │
-│                                                            │
-│ Responsibility:                                            │
-│ - Connect to Kubernetes cluster                            │
-│ - Collect troubleshooting signals                          │
-│ - Gather debugging evidence                                │
-│                                                            │
-│ Components:                                                │
-│                                                            │
-│  1. Pod Inspector                                          │
-│     - Get pod health                                       │
-│     - Detect CrashLoopBackOff                              │
-│     - Detect Pending/Error states                          │
-│                                                            │
-│  2. Logs Collector                                         │
-│     - Read pod logs                                        │
-│     - Capture container errors                             │
-│                                                            │
-│  3. Events Analyzer                                        │
-│     - Read Kubernetes events                               │
-│     - Detect scheduling/image failures                     │
-│                                                            │
-│  4. Deployment Inspector                                   │
-│     - Inspect deployment status                            │
-│     - Verify rollout health                                │
-│                                                            │
-│  5. Network Inspector                                      │
-│     - Check services                                       │
-│     - Validate selectors                                   │
-│     - Investigate DNS/networking issues                    │
-└────────────────────────────────────────────────────────────┘
-                              │
-                              │ Structured Investigation Data
-                              ▼
-┌────────────────────────────────────────────────────────────┐
-│                  AI Kubernetes Agent                      │
-│                                                            │
-│ Responsibility:                                            │
-│ - Understand Kubernetes failures                           │
-│ - Correlate logs + events + deployment state               │
-│ - Identify root cause                                      │
-│ - Recommend fixes                                          │
-│                                                            │
-│ Components:                                                │
-│                                                            │
-│  1. Prompt Builder                                         │
-│     - Convert investigation data into LLM prompt           │
-│                                                            │
-│  2. LLM Reasoning Layer                                    │
-│     - Uses OpenRouter API Key from InsForge                │
-│     - Supports models like:                                │
-│       - Claude                                              │
-│       - GPT                                                 │
-│       - DeepSeek                                            │
-│                                                            │
-│  3. Root Cause Analyzer                                    │
-│     - Detect primary issue                                 │
-│     - Correlate signals                                    │
-│                                                            │
-│  4. Fix Recommendation Engine                              │
-│     - Suggest kubectl fixes                                │
-│     - Recommend YAML updates                               │
-│                                                            │
-│  5. Confidence Scoring                                     │
-│     - Confidence % for diagnosis                           │
-└────────────────────────────────────────────────────────────┘
-                              │
-                              │ Investigation Result
-                              ▼
-┌────────────────────────────────────────────────────────────┐
-│                    InsForge Backend                       │
-│                                                            │
-│ Responsibility:                                            │
-│ - Authentication                                           │
-│ - Backend APIs                                             │
-│ - Investigation history                                    │
-│ - Realtime investigation updates                           │
-│                                                            │
-│ Components:                                                │
-│                                                            │
-│  1. Authentication                                         │
-│     - User login                                           │
-│                                                            │
-│  2. API Layer                                              │
-│     - Trigger investigations                               │
-│     - Return AI analysis                                   │
-│                                                            │
-│  3. Investigation History                                  │
-│     - Store previous incidents                             │
-│     - Save root cause reports                              │
-│                                                            │
-│  4. Realtime Updates                                       │
-│     - Live investigation progress                          │
-│                                                            │
-│ Example:                                                    │
-│  ✓ Checking pods                                           │
-│  ✓ Reading logs                                            │
-│  ✓ Analyzing events                                        │
-│  ✓ Finding root cause                                      │
-└────────────────────────────────────────────────────────────┘
-                              │
-                              │ API Response
-                              ▼
-┌────────────────────────────────────────────────────────────┐
-│                     Frontend Dashboard                    │
-│                                                            │
-│ Responsibility:                                            │
-│ - Trigger investigation                                    │
-│ - Show realtime progress                                   │
-│ - Display root cause                                       │
-│ - Show suggested fixes                                     │
-│ - Show investigation history                               │
-│                                                            │
-│ Example UI:                                                 │
-│                                                            │
-│ Incident: Payment Service Failure                          │
-│                                                            │
-│ Status: Investigating...                                   │
-│                                                            │
-│ ✓ Pods Checked                                             │
-│ ✓ Events Analyzed                                          │
-│ ✓ Logs Processed                                           │
-│                                                            │
-│ Root Cause: ImagePullBackOff                               │
-│                                                            │
-│ Suggested Fix:                                             │
-│ Update invalid image tag                                   │
-└────────────────────────────────────────────────────────────┘
-                              │
-                              │ Deploy Entire App
-                              ▼
-┌────────────────────────────────────────────────────────────┐
-│                     InsForge Deployment                   │
-│                                                            │
-│ Responsibility:                                            │
-│ - Deploy frontend                                          │
-│ - Deploy backend                                           │
-│ - Generate public URL                                      │
-│                                                            │
-│ Output:                                                     │
-│                                                            │
-│ https://ai-k8s-agent.public-url.app                        │
-│                                                            │
-│ Enables public access to the troubleshooting platform      │
-└────────────────────────────────────────────────────────────┘
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r backend/requirements.txt
+cp .env.example .env
 ```
 
-# End-to-End Workflow
+Set `KUBECONFIG_PATH` in `.env` to the kubeconfig visible to the FastAPI process. Start Ollama and ensure the configured model exists:
 
-```text
-User clicks "Investigate Cluster"
-                │
-                ▼
-Frontend sends API request
-                │
-                ▼
-FastAPI Backend
-      (Orchestration Layer)
-                │
-                ├── Authenticate User (InsForge)
-                │
-                ▼
-Investigation Layer
-                │
-                ├── Check Pods
-                ├── Read Logs
-                ├── Analyze Events
-                ├── Inspect Deployments
-                └── Check Networking
-                │
-                ▼
-AI Kubernetes Agent
-                │
-                ▼
-LLM Reasoning
-      (OpenRouter via InsForge Key)
-                │
-                ▼
-Root Cause Analysis
-                │
-                ▼
-Suggested Fix Generated
-                │
-                ├── Save Investigation History
-                │        (InsForge)
-                │
-                ├── Realtime Progress Updates
-                │        (InsForge)
-                │
-                ▼
-Frontend Receives Result
-                │
-                ▼
-User sees Diagnosis
+```bash
+ollama serve
+ollama pull qwen2.5:3b
 ```
 
-# Example Failure Flow
+Start the API from the repository root:
 
-```text
-Issue:
-Payment service unavailable
-
-Agent Investigation:
-
-✓ Pod Status Checked
-✓ Logs Collected
-✓ Events Analyzed
-
-Detected Problem:
-CrashLoopBackOff
-
-Root Cause:
-DATABASE_URL environment variable missing
-
-Confidence:
-94%
-
-Suggested Fix:
-Update deployment.yaml and add secret reference
-
-Prevention:
-Add startup validation checks
+```bash
+uvicorn backend.app.main:app --reload --host 0.0.0.0 --port 8001
 ```
 
-## Supported Kubernetes Problems
+Swagger UI: http://localhost:8001/docs
 
-- CrashLoopBackOff
-- ImagePullBackOff
-- OOMKilled
-- Pending Pods
-- Resource Exhaustion
-- Deployment Rollout Failures
-- Service Selector Mismatch
-- DNS Resolution Problems
-- Readiness/Liveness Probe Failures
-- Networking Issues
+## API
 
+- `GET /health`
+- `GET /clusters`
+- `POST /clusters/validate?context_name=...`
+- `GET /clusters/pods?context_name=...` (optionally `&namespace=agent-demo`)
+- `POST /investigate` with `{"context_name":"your-context","namespace":"agent-demo"}`
+
+## Demo workload
+
+```bash
+kubectl apply -f k8s-manifests/
+kubectl -n agent-demo get deploy,pods,svc
 ```
+
+The manifests create an isolated namespace, a two-replica Nginx Deployment and an internal ClusterIP Service.
+
+## Architecture
+
+Python/FastAPI gathers Kubernetes evidence with read-only `kubectl` commands. It sends that evidence to a local Ollama model through HTTPX. The model returns a JSON diagnosis; Python validates the response shape and FastAPI returns it to the caller.
+
+The LLM does not receive kubeconfig credentials and does not execute commands. Suggested commands are recommendations for a human to review.
+
+## Important
+
+This is a local development MVP, not an enterprise-ready service. It intentionally keeps command execution simple for the learning environment. Before enterprise deployment, add bounded command execution, auth, least-privilege RBAC, audit logging, redaction and resource limits. Supabase Auth and persistence come after the local Python → Kubernetes → Ollama loop works.
